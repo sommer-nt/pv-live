@@ -84,6 +84,8 @@
     const A = NODES[a], B = NODES[b];
     return `<path class="fl-line" d="M${A.x} ${A.y} L${B.x} ${B.y}"/>` + (on ? `<path class="fl-line fl-on${rev ? " rev" : ""}" style="stroke:${color}" d="M${A.x} ${A.y} L${B.x} ${B.y}"/>` : "");
   }
+  // Text mit Hintergrund-Rand als eigene Ebene (iOS zeichnet paint-order bei Text unzuverlässig)
+  const tx = (cls, x, y, t) => `<text class="${cls} halo" x="${x}" y="${y}">${t}</text><text class="${cls}" x="${x}" y="${y}">${t}</text>`;
   function node(k, val, sub, on, soc) {
     const n = NODES[k], r = n.r || 34, c = n.c;
     const icoS = r * 0.95;
@@ -96,9 +98,9 @@
       <circle class="ring" cx="${n.x}" cy="${n.y}" r="${r}"/><circle class="bg" cx="${n.x}" cy="${n.y}" r="${r - 4}"/>
       <svg class="ico" x="${n.x - icoS / 2}" y="${n.y - icoS / 2 - (soc != null ? 5 : 0)}" width="${icoS}" height="${icoS}" viewBox="0 0 24 24"><use href="#${n.ico}"/></svg>
       ${socbar}
-      <text class="lbl" x="${n.x}" y="${n.y + r + 16}">${n.lbl}</text>
-      <text class="val" x="${n.x}" y="${n.y + r + 35}">${val}</text>
-      ${sub ? `<text class="sub" x="${n.x}" y="${n.y + r + 51}">${sub}</text>` : ""}
+      ${tx("lbl", n.x, n.y + r + 16, n.lbl)}
+      ${tx("val", n.x, n.y + r + 35, val)}
+      ${sub ? tx("sub", n.x, n.y + r + 51, sub) : ""}
     </g>`;
   }
   function drawFlow() {

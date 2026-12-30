@@ -36,10 +36,12 @@
 .fl-node.on circle.ring{stroke:var(--c);stroke-width:2.5}
 .fl-node circle.bg{fill:color-mix(in srgb,var(--c) 12%,transparent)}
 .fl-node .ico{fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.fl-node text{fill:var(--text);text-anchor:middle;font-family:inherit;paint-order:stroke;stroke:var(--tile);stroke-width:5px;stroke-linejoin:round}
-.fl-node .lbl{font-size:12px;fill:var(--mut);font-weight:600;letter-spacing:.02em}
+.fl-node text{fill:var(--text);text-anchor:middle;font-family:inherit;text-rendering:geometricPrecision}
+.fl-node text.halo{fill:none;stroke:var(--tile);stroke-width:6px;stroke-linejoin:round}
+.fl-node .lbl{font-size:12px;fill:var(--mut);font-weight:600}
 .fl-node .val{font-size:17px;font-weight:700}
 .fl-node .sub{font-size:11.5px;fill:var(--mut)}
+.fl-node .lbl.halo,.fl-node .sub.halo,.fl-node .val.halo{fill:none}
 .socbar{fill:var(--line)}.socfill{fill:var(--c)}
 @media (prefers-reduced-motion:reduce){.fl-on{animation:none;stroke-dasharray:none}}
 @media (max-width:900px){.livegrid{grid-template-columns:1fr}#flow{max-height:none}}
