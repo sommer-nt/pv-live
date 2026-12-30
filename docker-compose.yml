@@ -1,0 +1,23 @@
+# pv-live: liest aus der InfluxDB des heatpump-live-Stacks (gleicher Server, gleiches Docker-Netz).
+services:
+  pv:
+    build: .
+    container_name: pvlive-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_ORG: home
+      INFLUX_BUCKET: homeassistant
+    ports:
+      - "127.0.0.1:8502:8502"        # nur für nginx auf diesem Server
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [wp]
+
+networks:
+  wp:
+    external: true
+    name: heatpump-live_default      # Netz des heatpump-live-Stacks (dort läuft die InfluxDB)
