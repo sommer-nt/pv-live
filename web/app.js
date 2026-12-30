@@ -44,7 +44,7 @@
   async function poll() {
     try {
       S = await get("/api/states"); lastOk = Date.now();
-      drawFlow(); drawStatus(); drawStamp();
+      drawFlow(); drawStatus(); drawStamp(); if (speicherTiles) speicherTiles();
     } catch (e) { /* nächster Versuch */ }
     liveState();
   }
@@ -422,7 +422,7 @@
   }
 
   /* ------------------------------------------------------------ Speicher */
-  let SDAYS = "7";
+  let SDAYS = "7", speicherTiles = null;
   $$("#sdays button").forEach((b) => b.addEventListener("click", () => { SDAYS = b.dataset.v; loadSoc(); }));
   async function loadSpeicher() {
     const t = () => {
@@ -435,7 +435,7 @@
         tile("MSA Temperatur", nf(v("msa_temp")), "°C", C.msa),
       ].join("");
     };
-    t(); setInterval(() => { if (!$('[data-pane="speicher"]').hidden) t(); }, 15000);
+    t(); speicherTiles = t;
     loadSoc();
     const el = $("#batchart");
     msg(el, "Lade Speicherdaten …");
