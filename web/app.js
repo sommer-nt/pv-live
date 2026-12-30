@@ -199,9 +199,13 @@
   const charts = {};
   const fmtD = (tpl) => uPlot.fmtDate(tpl, { MMM: MON });
   const F = { hm: fmtD("{HH}:{mm}"), dm: fmtD("{DD}.{MM}."), my: fmtD("{MMM} {YY}"), full: fmtD("{DD}.{MM}.{YYYY} {HH}:{mm}") };
+  const FONT = "12px system-ui, -apple-system, sans-serif";
+  const mctx = document.createElement("canvas").getContext("2d");
+  // Achsenbreite nach der längsten Beschriftung (nichts wird abgeschnitten)
+  const autoSize = (u, values) => { mctx.font = FONT; const w = Math.max(0, ...(values || []).map((t) => mctx.measureText(String(t ?? "")).width)); return Math.ceil(w) + 14; };
   function axisBase() {
     const mut = css("--mut"), grid = css("--grid");
-    return { stroke: mut, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid, width: 1, size: 4 }, font: "12px system-ui, sans-serif" };
+    return { stroke: mut, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid, width: 1, size: 4 }, font: FONT };
   }
   function sizeOf(el, h) { const w = el.clientWidth || el.parentNode.clientWidth || 600; return { width: w, height: w < 500 ? Math.round(h * 0.8) : h }; }
   function legendBox(el) {
@@ -253,9 +257,13 @@
       h: 340, cursor: { points: { show: false }, drag: { x: false }, x: false, y: false }, extraPlugins: [groupedBars(ser.map((s) => s.color))],
       series: [{}, ...ser.map(() => ({ paths: () => null, points: { show: false }, width: 0 }))],
       scales: { x: { time: false, range: () => [-0.6, xs.length - 0.4] }, y: { range: (u, a, b) => [0, (b || 1) * 1.1] } },
-      axes: [{ ...ax, splits: () => xs, values: (u, sp) => { const slot = u.bbox.width / devicePixelRatio / Math.max(1, groups.length);
-          return sp.map((i) => { const l = axisLabel(groups[i]) || ""; if (slot < 22) return i % 3 ? "" : l; if (slot < 34) return /^[A-ZÄÖÜ]/.test(l) && l.length <= 3 ? l[0] : i % 2 ? "" : l; return l; }); }, size: 30, grid: { show: false } },
-        { ...ax, values: (u, sp) => sp.map((x) => nf(x, 0) + " kWh"), size: 72 }],
+      axes: [{ ...ax, splits: () => xs, values: (u, sp) => { mctx.font = FONT;
+          const slot = u.bbox.width / devicePixelRatio / Math.max(1, groups.length);
+          const labs = sp.map((i) => axisLabel(groups[i]) || "");
+          const need = Math.max(...labs.map((l) => mctx.measureText(l).width)) + 10;
+          const every = Math.max(1, Math.ceil(need / slot));
+          return labs.map((l, i) => (i % every ? "" : l)); }, size: 30, grid: { show: false } },
+        { ...ax, values: (u, sp) => sp.map((x) => nf(x, 0) + " kWh"), size: autoSize }],
     }, data, items);
   }
 
@@ -299,8 +307,8 @@
       h: 380, series, cursor: { drag: { x: true, y: false }, points: { size: 5 } },
       scales: { x: { time: true, range: () => [day0, day0 + 86400] }, "%": { range: [0, 100] } },
       axes: [{ ...ax, values: (u, sp) => sp.map((x) => F.hm(new Date(x * 1000))), space: 60, size: 34 },
-        { ...ax, scale: "kW", values: (u, sp) => sp.map((x) => nf(x, Math.abs(x % 1) > 1e-9 ? 1 : 0) + " kW"), size: 58 },
-        ...(ks.some((k) => defs[k].scale === "%") ? [{ ...ax, scale: "%", side: 1, grid: { show: false }, values: (u, sp) => sp.map((x) => x + " %"), size: 46 }] : [])],
+        { ...ax, scale: "kW", values: (u, sp) => sp.map((x) => nf(x, Math.abs(x % 1) > 1e-9 ? 1 : 0) + " kW"), size: autoSize },
+        ...(ks.some((k) => defs[k].scale === "%") ? [{ ...ax, scale: "%", side: 1, grid: { show: false }, values: (u, sp) => sp.map((x) => x + " %"), size: autoSize }] : [])],
     }, data, items);
   }
 
@@ -451,7 +459,7 @@
         h: 320, series: [{}, ...ks.map((k) => ({ stroke: defs[k].color, width: 1.6, paths: uPlot.paths.linear(), spanGaps: true, points: { show: false }, fill: k === "soc" ? "rgba(34,197,94,.12)" : undefined }))],
         cursor: { drag: { x: true, y: false } }, scales: { x: { time: true }, y: { range: [0, 100] } },
         axes: [{ ...ax, values: (u, sp) => sp.map((x) => (SDAYS === "7" ? F.dm(new Date(x * 1000)) + "\n" + F.hm(new Date(x * 1000)) : F.dm(new Date(x * 1000)))), space: 70, size: 44 },
-          { ...ax, values: (u, sp) => sp.map((x) => x + " %"), size: 50 }],
+          { ...ax, values: (u, sp) => sp.map((x) => x + " %"), size: autoSize }],
       }, data, items);
       redraws.soc();
     } catch (e) { msg(el, "Ladestand gerade nicht verfügbar."); }
