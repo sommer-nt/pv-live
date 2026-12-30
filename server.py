@@ -320,8 +320,13 @@ async def health(_):
     return Response("ok")
 
 
+_VER = str(int(time.time()))
+_INDEX = open(os.path.join(WEB, "index.html"), encoding="utf-8").read().replace("__V__", _VER)
+
+
 async def index(_):
-    return FileResponse(os.path.join(WEB, "index.html"), headers={"Cache-Control": "no-cache"})
+    # Versionsnummer in den Datei-Adressen: nach jedem Update lädt der Browser die neuen Dateien
+    return Response(_INDEX, media_type="text/html; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
