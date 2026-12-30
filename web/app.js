@@ -86,7 +86,12 @@
   }
   // Text mit Hintergrund-Rand als eigene Ebene (iOS zeichnet paint-order bei Text unzuverlässig)
   const tx = (cls, x, y, t) => `<text class="${cls} halo" x="${x}" y="${y}">${t}</text><text class="${cls}" x="${x}" y="${y}">${t}</text>`;
+  // Beschriftungen als HTML über dem SVG (sauberes Schriftbild auf allen Geräten)
+  const LBL = [];
+  const label = (k, val, sub) => { const n = NODES[k], r = n.r || 34;
+    LBL.push(`<div class="fll" style="left:${(n.x / 360) * 100}%;top:${((n.y + r + 4) / 480) * 100}%"><span>${esc(n.lbl)}</span><b>${esc(val)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`); };
   function node(k, val, sub, on, soc) {
+    label(k, val, sub);
     const n = NODES[k], r = n.r || 34, c = n.c;
     const icoS = r * 0.95;
     let socbar = "";
@@ -98,15 +103,12 @@
       <circle class="ring" cx="${n.x}" cy="${n.y}" r="${r}"/><circle class="bg" cx="${n.x}" cy="${n.y}" r="${r - 4}"/>
       <svg class="ico" x="${n.x - icoS / 2}" y="${n.y - icoS / 2 - (soc != null ? 5 : 0)}" width="${icoS}" height="${icoS}" viewBox="0 0 24 24"><use href="#${n.ico}"/></svg>
       ${socbar}
-      ${tx("lbl", n.x, n.y + r + 16, n.lbl)}
-      ${tx("val", n.x, n.y + r + 35, val)}
-      ${sub ? tx("sub", n.x, n.y + r + 51, sub) : ""}
     </g>`;
   }
   function drawFlow() {
     const pv = v("pv") || 0, bkw = v("bkw") || 0, haus = v("haus") || 0, netz = v("netz") || 0, bat = v("bat") || 0, msa = v("msa") || 0;
     const TH = 15;
-    let g = "";
+    let g = ""; LBL.length = 0;
     g += line("pv", "house", pv > TH, false, C.pv);
     g += line("shed", "house", bkw > 3, false, C.bkw);
     g += line("shed", "msa", Math.abs(msa) > 3, msa > 0, C.msa);            // − laden: Garten → MSA, + entladen: MSA → Garten
@@ -119,6 +121,7 @@
     g += node("bat", nf(v("soc"), 0) + " %", Math.abs(bat) > TH ? (bat < 0 ? "lädt " : "entlädt ") + kw(Math.abs(bat)) : "Bereit", Math.abs(bat) > TH, v("soc"));
     g += node("grid", kw(Math.abs(netz)), Math.abs(netz) > TH ? (netz > 0 ? "Bezug" : "Einspeisung") : "kein Austausch", Math.abs(netz) > TH);
     $("#flow").innerHTML = g;
+    $("#flowlbl").innerHTML = LBL.join(""); LBL.length = 0;
     // Netz-Knoten farbig je nach Richtung
     const gn = $("#flow").lastElementChild; if (Math.abs(netz) > TH) gn.style.setProperty("--c", netz > 0 ? C.imp : C.exp);
   }

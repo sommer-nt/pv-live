@@ -61,3 +61,12 @@
 .sysh svg{width:40px;height:40px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sysh b{display:block;font-size:1.1rem}.sysh small{color:var(--mut)}
 .hist .nav{margin-top:2px}
+
+.flowbox{position:relative;container-type:inline-size;max-width:560px;margin:0 auto}
+.flowbox #flow{max-height:none}
+.flowlbl{position:absolute;inset:0;pointer-events:none}
+.fll{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.15;
+  padding:1px 6px;border-radius:8px;background:color-mix(in srgb,var(--tile) 88%,transparent)}
+.fll span{display:block;font-size:3.35cqw;font-weight:600;color:var(--mut)}
+.fll b{display:block;font-size:4.9cqw;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.fll small{display:block;font-size:3.2cqw;color:var(--mut)}
