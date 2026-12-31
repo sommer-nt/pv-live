@@ -28,21 +28,14 @@
 .nav input[type=date]{height:34px;border:1px solid var(--line);background:var(--tile);color:var(--text);border-radius:10px;padding:0 10px;font:inherit}
 .hlabel{min-width:110px;text-align:center;font-size:1.05rem}
 /* Flussbild */
-.fl-line{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round}
-.fl-on{stroke-width:3.5;stroke-dasharray:2 9;animation:fl 1.1s linear infinite}
-.fl-on.rev{animation-direction:reverse}
-@keyframes fl{to{stroke-dashoffset:-22}}
-.fl-node circle.ring{fill:var(--tile);stroke:var(--line);stroke-width:2}
-.fl-node.on circle.ring{stroke:var(--c);stroke-width:2.5}
-.fl-node circle.bg{fill:color-mix(in srgb,var(--c) 12%,transparent)}
+.fl-base{fill:none;stroke:var(--line);stroke-width:2.5;stroke-linecap:round;opacity:.9}
+.fl-base.on{stroke-width:2.5;opacity:.35}
+.fl-node .ring{fill:var(--tile);stroke:var(--line);stroke-width:2}
+.fl-node.on .ring{stroke:color-mix(in srgb,var(--c) 45%,var(--line))}
+.fl-node .soc{fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .6s}
+.fl-node .bg{fill:color-mix(in srgb,var(--c) 10%,var(--tile))}
+.fl-node.on .bg{fill:color-mix(in srgb,var(--c) 16%,var(--tile))}
 .fl-node .ico{fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.fl-node text{fill:var(--text);text-anchor:middle;font-family:inherit;text-rendering:geometricPrecision}
-.fl-node text.halo{fill:none;stroke:var(--tile);stroke-width:6px;stroke-linejoin:round}
-.fl-node .lbl{font-size:12px;fill:var(--mut);font-weight:600}
-.fl-node .val{font-size:17px;font-weight:700}
-.fl-node .sub{font-size:11.5px;fill:var(--mut)}
-.fl-node .lbl.halo,.fl-node .sub.halo,.fl-node .val.halo{fill:none}
-.socbar{fill:var(--line)}.socfill{fill:var(--c)}
 @media (prefers-reduced-motion:reduce){.fl-on{animation:none;stroke-dasharray:none}}
 @media (max-width:900px){.livegrid{grid-template-columns:1fr}#flow{max-height:none}}
 @media (max-width:560px){
@@ -65,8 +58,7 @@
 .flowbox{position:relative;container-type:inline-size;max-width:560px;margin:0 auto}
 .flowbox #flow{max-height:none}
 .flowlbl{position:absolute;inset:0;pointer-events:none}
-.fll{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.15;
-  padding:1px 6px;border-radius:8px;background:color-mix(in srgb,var(--tile) 88%,transparent)}
-.fll span{display:block;font-size:3.35cqw;font-weight:600;color:var(--mut)}
-.fll b{display:block;font-size:4.9cqw;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
-.fll small{display:block;font-size:3.2cqw;color:var(--mut)}
+.fll{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:3.4cqw;font-weight:600;color:var(--mut);line-height:1.2}
+.flv{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;line-height:1.1}
+.flv b{display:block;font-size:calc(4.3cqw * var(--fs,1));font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.flv small{display:block;font-size:calc(2.9cqw * var(--fs,1));color:var(--mut);margin-top:1px}

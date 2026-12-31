@@ -71,59 +71,101 @@
     $("#stamp").textContent = "Stand " + (t ? new Date(t).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "–") + " · aktualisiert alle 15 s";
   }
 
-  // ---- Flussbild
+  // ---- Flussbild: feste Struktur, Werte werden nur aktualisiert (Animation läuft ruhig weiter)
+  const VB = { w: 360, h: 470 };
   const NODES = {
-    pv: { x: 72, y: 62, ico: "i-pv", c: C.pv, lbl: "Dach-PV" },
-    shed: { x: 288, y: 62, ico: "i-shed", c: C.bkw, lbl: "Gartenhaus · BKW" },
-    house: { x: 180, y: 230, ico: "i-dhh", c: C.house, lbl: "Haus", r: 46 },
-    msa: { x: 306, y: 238, ico: "i-bat", c: C.msa, lbl: "MSA-Speicher", r: 30 },
-    bat: { x: 72, y: 388, ico: "i-bat", c: C.bat, lbl: "RCT-Batterie" },
-    grid: { x: 288, y: 388, ico: "i-grid", c: C.house, lbl: "Netz" },
+    pv:    { x: 76,  y: 74,  r: 44, ico: "i-pv",   c: C.pv,    lbl: "Dach-PV" },
+    shed:  { x: 284, y: 74,  r: 44, ico: "i-shed", c: C.bkw,   lbl: "Gartenhaus" },
+    house: { x: 180, y: 236, r: 52, ico: "i-dhh",  c: C.house, lbl: "Haus" },
+    msa:   { x: 306, y: 250, r: 36, ico: "i-bat",  c: C.msa,   lbl: "MSA-Speicher", ring: true },
+    bat:   { x: 76,  y: 392, r: 44, ico: "i-bat",  c: C.bat,   lbl: "RCT-Batterie", ring: true },
+    grid:  { x: 284, y: 392, r: 44, ico: "i-grid", c: C.house, lbl: "Netz" },
   };
-  function line(a, b, on, rev, color) {
+  // Punkt auf dem Kreisrand in Richtung (dx, dy)
+  const edge = (n, dx, dy) => { const l = Math.hypot(dx, dy) || 1; return [n.x + (dx / l) * n.r, n.y + (dy / l) * n.r]; };
+  function curve(a, b, bend) {
     const A = NODES[a], B = NODES[b];
-    return `<path class="fl-line" d="M${A.x} ${A.y} L${B.x} ${B.y}"/>` + (on ? `<path class="fl-line fl-on${rev ? " rev" : ""}" style="stroke:${color}" d="M${A.x} ${A.y} L${B.x} ${B.y}"/>` : "");
+    const [x1, y1] = edge(A, B.x - A.x, B.y - A.y), [x2, y2] = edge(B, A.x - B.x, A.y - B.y);
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, nx = -(y2 - y1), ny = x2 - x1, l = Math.hypot(nx, ny) || 1;
+    const cx = mx + (nx / l) * bend, cy = my + (ny / l) * bend;
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
   }
-  // Text mit Hintergrund-Rand als eigene Ebene (iOS zeichnet paint-order bei Text unzuverlässig)
-  const tx = (cls, x, y, t) => `<text class="${cls} halo" x="${x}" y="${y}">${t}</text><text class="${cls}" x="${x}" y="${y}">${t}</text>`;
-  // Beschriftungen als HTML über dem SVG (sauberes Schriftbild auf allen Geräten)
-  const LBL = [];
-  const label = (k, val, sub) => { const n = NODES[k], r = n.r || 34;
-    LBL.push(`<div class="fll" style="left:${(n.x / 360) * 100}%;top:${((n.y + r + 4) / 480) * 100}%"><span>${esc(n.lbl)}</span><b>${esc(val)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`); };
-  function node(k, val, sub, on, soc) {
-    label(k, val, sub);
-    const n = NODES[k], r = n.r || 34, c = n.c;
-    const icoS = r * 0.95;
-    let socbar = "";
-    if (soc != null) {
-      const w = r * 1.5, h = 5, x = n.x - w / 2, y = n.y + r - 13;
-      socbar = `<rect class="socbar" x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5"/><rect class="socfill" x="${x}" y="${y}" width="${Math.max(0, Math.min(1, soc / 100)) * w}" height="${h}" rx="2.5"/>`;
+  const LINES = {
+    pv:   { d: () => curve("pv", "house", 14) },
+    shed: { d: () => curve("shed", "house", -14) },
+    msa:  { d: () => { const S = NODES.shed, M = NODES.msa; const [x1, y1] = edge(S, 1, 0.2), [x2, y2] = edge(M, 0.15, -1);
+                       return `M${x1.toFixed(1)} ${y1.toFixed(1)} C${x1 + 26} ${y1 + 10}, ${x2 + 18} ${y2 - 60}, ${x2.toFixed(1)} ${y2.toFixed(1)}`; } },
+    bat:  { d: () => curve("bat", "house", -14) },
+    grid: { d: () => curve("grid", "house", 14) },
+  };
+  let flowReady = false;
+  function initFlow() {
+    let g = "";
+    for (const [k, L] of Object.entries(LINES)) {
+      g += `<path id="fp-${k}" class="fl-base" d="${L.d()}"/>`;
+      g += `<g class="fl-dots" id="fd-${k}">` + [0, 1, 2].map((q) =>
+        `<circle r="3"><animateMotion dur="3s" begin="${-q}s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#fp-${k}"/></animateMotion></circle>`).join("") + "</g>";
     }
-    return `<g class="fl-node${on ? " on" : ""}" style="--c:${c}">
-      <circle class="ring" cx="${n.x}" cy="${n.y}" r="${r}"/><circle class="bg" cx="${n.x}" cy="${n.y}" r="${r - 4}"/>
-      <svg class="ico" x="${n.x - icoS / 2}" y="${n.y - icoS / 2 - (soc != null ? 5 : 0)}" width="${icoS}" height="${icoS}" viewBox="0 0 24 24"><use href="#${n.ico}"/></svg>
-      ${socbar}
-    </g>`;
+    for (const [k, n] of Object.entries(NODES)) {
+      const C2 = 2 * Math.PI * (n.r - 1);
+      g += `<g class="fl-node" id="fn-${k}" style="--c:${n.c}">
+        <circle class="ring" cx="${n.x}" cy="${n.y}" r="${n.r}"/>
+        ${n.ring ? `<circle class="soc" cx="${n.x}" cy="${n.y}" r="${n.r - 1}" stroke-dasharray="0 ${C2}" transform="rotate(-90 ${n.x} ${n.y})"/>` : ""}
+        <circle class="bg" cx="${n.x}" cy="${n.y}" r="${n.r - 5}"/>
+        <svg class="ico" x="${n.x - n.r * 0.21}" y="${n.y - n.r * 0.74}" width="${n.r * 0.42}" height="${n.r * 0.42}" viewBox="0 0 24 24"><use href="#${n.ico}"/></svg>
+      </g>`;
+    }
+    $("#flow").setAttribute("viewBox", `0 0 ${VB.w} ${VB.h}`);
+    $("#flow").innerHTML = g;
+    $("#flowlbl").innerHTML = Object.entries(NODES).map(([k, n]) =>
+      `<div class="flv" id="fv-${k}" style="left:${(n.x / VB.w) * 100}%;top:${((n.y + n.r * 0.2) / VB.h) * 100}%"><b></b><small></small></div>` +
+      `<div class="fll" style="left:${(n.x / VB.w) * 100}%;top:${((n.y + n.r + 6) / VB.h) * 100}%">${esc(n.lbl)}</div>`).join("");
+    flowReady = true;
+  }
+  // Fluss setzen: on, Richtung (false = von Quelle zum Haus bzw. zum Ziel), Leistung für die Geschwindigkeit
+  function setLine(k, on, rev, watt, color) {
+    const g = document.getElementById("fd-" + k), base = document.getElementById("fp-" + k);
+    g.style.display = on ? "" : "none";
+    base.classList.toggle("on", on);
+    base.style.stroke = on ? color : "";
+    g.style.fill = color;
+    if (!on) return;
+    const dur = Math.max(1.2, Math.min(5, 5 - Math.log10(Math.max(watt, 10)) * 1.15)).toFixed(1);
+    const kp = rev ? "1;0" : "0;1";
+    const sig = dur + kp;
+    if (g.dataset.sig === sig) return;          // nichts geändert: Animation nicht neu starten
+    g.dataset.sig = sig;
+    g.querySelectorAll("animateMotion").forEach((a, q) => {
+      a.setAttribute("dur", dur + "s"); a.setAttribute("keyPoints", kp); a.setAttribute("begin", (-q * dur / 3).toFixed(2) + "s");
+    });
+  }
+  function setNode(k, val, sub, on, soc, color) {
+    const n = NODES[k], el = document.getElementById("fn-" + k), lab = document.getElementById("fv-" + k);
+    el.classList.toggle("on", !!on);
+    el.style.setProperty("--c", color || n.c);
+    if (n.ring) {
+      const C2 = 2 * Math.PI * (n.r - 1), f = Math.max(0, Math.min(1, (soc || 0) / 100));
+      el.querySelector(".soc").setAttribute("stroke-dasharray", `${(f * C2).toFixed(1)} ${C2.toFixed(1)}`);
+    }
+    lab.style.setProperty("--fs", (n.r / 44).toFixed(2));
+    lab.children[0].textContent = val;
+    lab.children[1].textContent = sub || "";
   }
   function drawFlow() {
+    if (!flowReady) initFlow();
     const pv = v("pv") || 0, bkw = v("bkw") || 0, haus = v("haus") || 0, netz = v("netz") || 0, bat = v("bat") || 0, msa = v("msa") || 0;
-    const TH = 15;
-    let g = ""; LBL.length = 0;
-    g += line("pv", "house", pv > TH, false, C.pv);
-    g += line("shed", "house", bkw > 3, false, C.bkw);
-    g += line("shed", "msa", Math.abs(msa) > 3, msa > 0, C.msa);            // − laden: Garten → MSA, + entladen: MSA → Garten
-    g += line("bat", "house", Math.abs(bat) > TH, bat < 0, C.bat);          // + entladen: Batterie → Haus
-    g += line("grid", "house", Math.abs(netz) > TH, netz < 0, netz > 0 ? C.imp : C.exp); // + Bezug: Netz → Haus
-    g += node("pv", kw(pv), `A ${kw(v("pv_a"))} · B ${kw(v("pv_b"))}`, pv > TH);
-    g += node("shed", kw(bkw), "Hoymiles", bkw > 3);
-    g += node("house", kw(haus), "Verbrauch", true);
-    g += node("msa", nf(v("msa_soc"), 0) + " %", Math.abs(msa) > 3 ? (msa < 0 ? "lädt " : "entlädt ") + kw(Math.abs(msa)) : "Bereit", Math.abs(msa) > 3, v("msa_soc"));
-    g += node("bat", nf(v("soc"), 0) + " %", Math.abs(bat) > TH ? (bat < 0 ? "lädt " : "entlädt ") + kw(Math.abs(bat)) : "Bereit", Math.abs(bat) > TH, v("soc"));
-    g += node("grid", kw(Math.abs(netz)), Math.abs(netz) > TH ? (netz > 0 ? "Bezug" : "Einspeisung") : "kein Austausch", Math.abs(netz) > TH);
-    $("#flow").innerHTML = g;
-    $("#flowlbl").innerHTML = LBL.join(""); LBL.length = 0;
-    // Netz-Knoten farbig je nach Richtung
-    const gn = $("#flow").lastElementChild; if (Math.abs(netz) > TH) gn.style.setProperty("--c", netz > 0 ? C.imp : C.exp);
+    const TH = 15, gridC = Math.abs(netz) > TH ? (netz > 0 ? C.imp : C.exp) : C.house;
+    setLine("pv", pv > TH, false, pv, C.pv);
+    setLine("shed", bkw > 3, false, bkw, C.bkw);
+    setLine("msa", Math.abs(msa) > 3, msa > 0, Math.abs(msa), C.msa);          // − laden: Garten → MSA
+    setLine("bat", Math.abs(bat) > TH, bat < 0, Math.abs(bat), C.bat);         // + entladen: Batterie → Haus
+    setLine("grid", Math.abs(netz) > TH, netz < 0, Math.abs(netz), gridC);     // + Bezug: Netz → Haus
+    setNode("pv", kw(pv), "", pv > TH);
+    setNode("shed", kw(bkw), "Hoymiles", bkw > 3);
+    setNode("house", kw(haus), "Verbrauch", true);
+    setNode("msa", nf(v("msa_soc"), 0) + " %", Math.abs(msa) > 3 ? (msa < 0 ? "lädt " : "entlädt ") + kw(Math.abs(msa)) : "bereit", Math.abs(msa) > 3, v("msa_soc"));
+    setNode("bat", nf(v("soc"), 0) + " %", Math.abs(bat) > TH ? (bat < 0 ? "lädt " : "entlädt ") + kw(Math.abs(bat)) : "bereit", Math.abs(bat) > TH, v("soc"));
+    setNode("grid", kw(Math.abs(netz)), Math.abs(netz) > TH ? (netz > 0 ? "Bezug" : "Einspeisung") : "kein Austausch", Math.abs(netz) > TH, null, gridC);
   }
 
   const ICO = (id) => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
