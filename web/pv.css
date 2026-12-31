@@ -59,6 +59,7 @@
 .flowbox #flow{max-height:none}
 .flowlbl{position:absolute;inset:0;pointer-events:none}
 .fll{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:3.4cqw;font-weight:600;color:var(--mut);line-height:1.2}
+.fll.up{transform:translate(-50%,-100%)}
 .flv{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;line-height:1.1}
 .flv b{display:block;font-size:calc(4.3cqw * var(--fs,1));font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
 .flv small{display:block;font-size:calc(2.9cqw * var(--fs,1));color:var(--mut);margin-top:1px}

@@ -74,10 +74,10 @@
   // ---- Flussbild: feste Struktur, Werte werden nur aktualisiert (Animation läuft ruhig weiter)
   const VB = { w: 360, h: 470 };
   const NODES = {
-    pv:    { x: 76,  y: 74,  r: 44, ico: "i-pv",   c: C.pv,    lbl: "Dach-PV" },
-    shed:  { x: 284, y: 74,  r: 44, ico: "i-shed", c: C.bkw,   lbl: "Gartenhaus" },
-    house: { x: 180, y: 236, r: 52, ico: "i-dhh",  c: C.house, lbl: "Haus" },
-    msa:   { x: 306, y: 250, r: 36, ico: "i-bat",  c: C.msa,   lbl: "MSA-Speicher", ring: true },
+    pv:    { x: 76,  y: 92,  r: 44, ico: "i-pv",   c: C.pv,    lbl: "Dach-PV", top: true },
+    shed:  { x: 284, y: 92,  r: 44, ico: "i-shed", c: C.bkw,   lbl: "Gartenhaus", top: true },
+    house: { x: 180, y: 244, r: 52, ico: "i-dhh",  c: C.house, lbl: "Haus" },
+    msa:   { x: 306, y: 262, r: 36, ico: "i-bat",  c: C.msa,   lbl: "MSA-Speicher", ring: true },
     bat:   { x: 76,  y: 392, r: 44, ico: "i-bat",  c: C.bat,   lbl: "RCT-Batterie", ring: true },
     grid:  { x: 284, y: 392, r: 44, ico: "i-grid", c: C.house, lbl: "Netz" },
   };
@@ -119,7 +119,7 @@
     $("#flow").innerHTML = g;
     $("#flowlbl").innerHTML = Object.entries(NODES).map(([k, n]) =>
       `<div class="flv" id="fv-${k}" style="left:${(n.x / VB.w) * 100}%;top:${((n.y + n.r * 0.2) / VB.h) * 100}%"><b></b><small></small></div>` +
-      `<div class="fll" style="left:${(n.x / VB.w) * 100}%;top:${((n.y + n.r + 6) / VB.h) * 100}%">${esc(n.lbl)}</div>`).join("");
+      `<div class="fll${n.top ? " up" : ""}" style="left:${(n.x / VB.w) * 100}%;top:${((n.top ? n.y - n.r - 6 : n.y + n.r + 6) / VB.h) * 100}%">${esc(n.lbl)}</div>`).join("");
     flowReady = true;
   }
   // Fluss setzen: on, Richtung (false = von Quelle zum Haus bzw. zum Ziel), Leistung für die Geschwindigkeit
